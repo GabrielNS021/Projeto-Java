@@ -1,0 +1,15 @@
+class CadastroVoluntario {
+    nome de usuario
+    email
+    senha
+    dataNascimento
+    CPF
+}
+
+object "<u>catan:CadastroVoluntario</u>" as catan {
+    nome de usuario: "João Silva"
+    email: "JoãoSilva@email.com"
+    senha: "João1234"
+    dataNascimento: "01/01/2000"
+    CPF: "123.456.789-01"
+}

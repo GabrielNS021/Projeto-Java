@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <link rel="stylesheet" href="style_projetos.css">
+    <link rel="icon" href="logo.svg" type="image/x-icon">
+</head>
+<body>
+    <div class="login-container">
+        <h2>Login<br></h2>
+        <input type="email" id="email" placeholder="Email">
+        <input type="password" id="senha" placeholder="Senha">
+        <button onclick="logar()">Entrar</button>
+        <p id="mensagemLogin" style="margin-top: 15px; font-weight: bold; color: red;"></p> 
+        <p style="margin-top: 15px; font-size: 14px;">
+            Não é cadastrado? <a href="projeto_cadastro.html">Clique aqui!</a>
+        </p>
+    </div>
+
+    <script>
+        async function logar() {
+            const email = document.getElementById('email').value; 
+            const senha = document.getElementById('senha').value;
+            const mensagemElement = document.getElementById('mensagemLogin'); 
+
+            mensagemElement.innerText = '';
+
+            if (!email || !senha) {
+                mensagemElement.innerText = 'Por favor, preencha o email e a senha.';
+                return; 
+            }
+
+            try {
+                const resposta = await fetch('/api/projetos/login', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+
+                if (!resposta.ok) {
+                    let errorMsg = 'Email ou senha inválidos!';
+                    try {
+                        const errorData = await resposta.json();
+                        if (errorData && errorData.message) {
+                            errorMsg = errorData.message;
+                        }
+                    } catch (parseError) {
+                    }
+                    throw new Error(errorMsg); 
+                }
+
+
+                const json = await resposta.json();
+
+                if (json.id) {
+                    localStorage.setItem('projetoId', json.id);
+                    window.location.href = '/html/projeto_home.html'; 
+                } else {
+                     mensagemElement.innerText = 'Erro inesperado ao fazer login.';
+                }
+
+            } catch (erro) {
+                mensagemElement.innerText = erro.message || 'Ocorreu um erro ao tentar fazer login.';
+            }
+        }
+
+        document.getElementById('email').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault(); 
+                logar();
+            }
+        });
+        document.getElementById('senha').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                logar();
+            }
+        });
+
+    </script>
+</body>
+</html>

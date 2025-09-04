@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastro Voluntário</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style_voluntarios.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css" integrity="sha512-xh6O/CkQoPOWDdYTDqeRdPCVd1SpvCA9XXcUnZS2FmJNp1coAFzvtCN9BmamE+4aHK8yyUHUSCcJHgXloTyT2A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="icon" href="logo.svg" type="image/x-icon">
+</head>
+<body>
+    <div class="login-container">
+        <h2>Cadastro<br>Voluntário</h2>
+        <form id="cadastroForm" method="post">
+            <input type="text" name="nome" placeholder="Nome" required>
+            <input type="email" name="email" placeholder="Email" required>
+            <div class="password-container">
+                <input type="password" id="senha" name="senha" placeholder="Senha" required>
+                <i class="fa-solid fa-eye toggle-password" id="toggleSenha"></i>
+            </div>
+            <input type="text" name="nascimento" id="nascimento" placeholder="Nascimento" maxlength="10" required>
+            <input type="text" name="cpf" id="cpf" placeholder="CPF" maxlength="14" required>
+            <button type="submit">Cadastrar</button>
+            <p id="mensagemStatus"></p>
+        </form>
+    </div>
+
+    <script>
+        const togglePassword = document.getElementById('toggleSenha');
+        const passwordInput = document.getElementById('senha');
+        if (togglePassword && passwordInput) {
+            togglePassword.addEventListener('click', () => {
+                const type = passwordInput.type === 'password' ? 'text' : 'password';
+                passwordInput.type = type;
+                togglePassword.classList.toggle('fa-eye');
+                togglePassword.classList.toggle('fa-eye-slash');
+            });
+        }
+
+        document.getElementById('cpf').addEventListener('input', e => {
+            let v = e.target.value.replace(/\D/g, '').slice(0,11);
+            v = v.replace(/(\d{3})(\d)/, '$1.$2');
+            v = v.replace(/(\d{3})(\d)/, '$1.$2');
+            v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            e.target.value = v;
+        });
+        document.getElementById('nascimento').addEventListener('input', e => {
+            let v = e.target.value.replace(/\D/g, '').slice(0,8);
+            v = v.replace(/(\d{2})(\d)/, '$1/$2');
+            v = v.replace(/(\d{2})(\d)/, '$1/$2');
+            e.target.value = v;
+        });
+
+        const form = document.getElementById('cadastroForm');
+        const mensagemStatus = document.getElementById('mensagemStatus');
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            mensagemStatus.textContent = 'Cadastrando...';
+            mensagemStatus.className = '';
+
+            const formData = new FormData(form);
+            const data = {};
+            formData.forEach((value, key) => { data[key] = value; });
+
+            try {
+                const response = await fetch('/api/voluntarios', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    await response.json();
+                    mensagemStatus.textContent = 'Cadastro realizado com sucesso! Redirecionando para login...';
+                    mensagemStatus.className = 'sucesso';
+                    await new Promise(r => setTimeout(r, 1500));
+                    window.location.href = 'voluntario_login.html';
+                } else {
+                    let errorMsg = `Erro ${response.status}: ${response.statusText}`;
+                    const text = await response.text();
+                    try {
+                        const err = JSON.parse(text);
+                        errorMsg = err.message || err.error || errorMsg;
+                    } catch {}
+                    throw new Error(errorMsg);
+                }
+            } catch (error) {
+                console.error('Erro ao cadastrar:', error);
+                mensagemStatus.textContent = `Erro ao cadastrar: ${error.message}`;
+                mensagemStatus.className = 'erro';
+            }
+        });
+    </script>
+</body>
+</html>

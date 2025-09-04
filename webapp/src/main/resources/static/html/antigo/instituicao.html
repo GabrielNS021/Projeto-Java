@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gerenciamento de Instituições</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://unpkg.com/sakura.css/css/sakura.css" type="text/css">
+    <style>
+        input:disabled {
+            background-color: #eee;
+            cursor: not-allowed;
+        }
+        td input[type="button"] { margin: 2px; }
+    </style>
+</head>
+<body>
+    <h1>Gerenciamento de Instituições</h1>
+
+    <table>
+        <tr> <td>ID:</td> <td><input type="text" id="txtId" disabled></td> </tr>
+        <tr> <td>Nome:</td> <td><input type="text" id="txtNome"></td> </tr>
+        <tr> <td>Email:</td> <td><input type="email" id="txtEmail"></td> </tr>
+        <tr> <td>CNPJ:</td> <td><input type="text" id="txtCnpj" maxlength="18"></td> </tr>
+        <tr> <td>Senha:</td> <td><input type="password" id="txtSenha" placeholder="Preencher ao criar ou alterar"></td> </tr>
+        <tr><td></td><td>
+            <input type="button" value="Novo" onclick="novoInstituicao()" id="btnNovo">
+            <input type="button" value="Salvar" onclick="salvarInstituicao()" id="btnSalvar">
+            <input type="button" value="Apagar" onclick="apagarInstituicao()" id="btnApagar">
+            <input type="button" value="Cancelar" onclick="cancelarEdicao()" id="btnCancelar">
+            <input type="button" value="Logout" onclick="logout()" id="btnLogout">
+        </td></tr>
+    </table>
+
+    <p style="font-weight:bold" id="paragrafoMensagem"></p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Email</th>
+                <th>CNPJ</th>
+            </tr>
+        </thead>
+        <tbody id="corpoTabelaInstituicao"> </tbody>
+    </table>
+
+
+    <script>
+        var token = localStorage.getItem('token');
+        if (!token) {
+            window.location.replace("/html/login.html");
+        }
+
+        const corpoTabela = document.querySelector('#corpoTabelaInstituicao');
+        const paragrafoMensagem = document.querySelector('#paragrafoMensagem');
+        const txtId = document.querySelector('#txtId');
+        const txtNome = document.querySelector('#txtNome');
+        const txtEmail = document.querySelector('#txtEmail');
+        const txtCnpj = document.querySelector('#txtCnpj');
+        const txtSenha = document.querySelector('#txtSenha');
+        const btnNovo = document.querySelector('#btnNovo');
+        const btnSalvar = document.querySelector('#btnSalvar');
+        const btnApagar = document.querySelector('#btnApagar');
+        const btnCancelar = document.querySelector('#btnCancelar');
+        var criandoNovoInstituicao = false;
+
+        txtCnpj.addEventListener('input', function (e) {
+            let value = e.target.value.replace(/\D/g, "");
+            if (value.length > 14) value = value.slice(0, 14);
+            value = value.replace(/^(\d{2})(\d)/, "$1.$2");
+            value = value.replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3");
+            value = value.replace(/\.(\d{3})(\d)/, ".$1/$2");
+            value = value.replace(/(\d{4})(\d)/, "$1-$2");
+            e.target.value = value;
+        });
+
+        inicializar();
+
+        function inicializar() {
+            paragrafoMensagem.innerHTML =  'Pressione o botão Novo ou selecione uma instituição da lista:';
+            txtId.value = '';
+            txtNome.value = '';
+            txtEmail.value = '';
+            txtCnpj.value = '';
+            txtSenha.value = '';
+            txtSenha.placeholder = "Preencher ao criar ou alterar";
+
+            txtId.disabled = true;
+            txtNome.disabled = true;
+            txtEmail.disabled = true;
+            txtCnpj.disabled = true;
+            txtSenha.disabled = true;
+
+            btnNovo.disabled = false;
+            btnSalvar.disabled = true;
+            btnApagar.disabled = true;
+            btnCancelar.disabled = true;
+            criandoNovoInstituicao = false;
+            listarTodosInstituicao();
+        }
+
+        async function listarTodosInstituicao() {
+            paragrafoMensagem.textContent = 'Carregando instituições...';
+            corpoTabela.innerHTML = '';
+
+            try {
+                const resposta = await fetch('/api/instituicoes', {
+                    method: 'GET',
+                    headers: {'Authorization': 'Bearer ' + token }
+                });
+
+                if (resposta.status === 401 || resposta.status === 403) {
+                    throw new Error(`Acesso não autorizado (${resposta.status}). Faça login.`);
+                }
+                if (!resposta.ok) {
+                    throw new Error(`HTTP ${resposta.status}: ${resposta.statusText}`);
+                }
+
+                const instituicoes = await resposta.json();
+                preencherTabela(instituicoes);
+                paragrafoMensagem.textContent = 'Selecione uma instituição ou clique em Novo.';
+
+            } catch (error) {
+                 console.error("Erro ao listar instituições:", error);
+                 paragrafoMensagem.textContent = `Erro ao listar Instituições: ${error.message}`;
+                 if (error.message.includes("Acesso não autorizado")) {
+                     logout();
+                 }
+            }
+        }
+
+        function preencherTabela(instituicoes) {
+            corpoTabela.innerHTML = '';
+            if (!instituicoes || instituicoes.length === 0) {
+                paragrafoMensagem.textContent = 'Nenhuma instituição cadastrada.';
+                return;
+            }
+
+            let linhasTabela = '';
+            instituicoes.forEach(v => {
+                if (v && typeof v === 'object') {
+                    let cnpjFormatado = v.cnpj || '';
+                    if (cnpjFormatado.length === 14) {
+                        cnpjFormatado = cnpjFormatado.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+                    }
+
+                    linhasTabela += `
+                        <tr>
+                            <td><a href="javascript:void(0)" onclick="selecionarInstituicao('${v.id}', '${v.nome || ''}', '${v.email || ''}', '${v.cnpj || ''}')">${v.id}</a></td>
+                            <td>${v.nome || ''}</td>
+                            <td>${v.email || ''}</td>
+                            <td>${cnpjFormatado}</td>
+                        </tr>\n`;
+                }
+            });
+            corpoTabela.innerHTML = linhasTabela;
+        }
+
+        function novoInstituicao() {
+            paragrafoMensagem.innerHTML = 'Preencha os dados da nova instituição...';
+            txtId.value = '';
+            txtNome.value = '';
+            txtEmail.value = '';
+            txtCnpj.value = '';
+            txtSenha.value = '';
+            txtSenha.placeholder = "Senha para novo cadastro (mín. 6)";
+
+            txtId.disabled = true;
+            txtNome.disabled = false;
+            txtEmail.disabled = false;
+            txtCnpj.disabled = false;
+            txtSenha.disabled = false;
+
+            btnNovo.disabled = true;
+            btnSalvar.disabled = false;
+            btnApagar.disabled = true;
+            btnCancelar.disabled = false;
+            criandoNovoInstituicao = true;
+            txtNome.focus();
+        }
+
+        async function salvarInstituicao() {
+            if (!txtNome.value.trim()) { alert('Nome é obrigatório.'); txtNome.focus(); return; }
+            if (!txtEmail.value.trim() || !txtEmail.value.includes('@')) { alert('Email inválido.'); txtEmail.focus(); return; }
+            const cnpjNumeros = txtCnpj.value.replace(/\D/g, "");
+            if (cnpjNumeros.length !== 14) { alert('CNPJ inválido.'); txtCnpj.focus(); return; }
+
+            const dadosInstituicao = {
+                'nome': txtNome.value.trim(),
+                'email': txtEmail.value.trim(),
+                'cnpj': cnpjNumeros,
+            };
+
+            let url = '/api/instituicoes';
+            let metodo = 'POST';
+
+            if (criandoNovoInstituicao) {
+                 if (txtSenha.value.length < 6) {
+                      alert('Senha é obrigatória e deve ter no mínimo 6 caracteres.');
+                      txtSenha.focus();
+                      return;
+                 }
+                 dadosInstituicao.senha = txtSenha.value;
+            } else {
+                 if (!txtId.value) {
+                     alert("Erro: ID da instituição não encontrado para atualização.");
+                     return;
+                 }
+                 dadosInstituicao.id = txtId.value;
+                 url = `/api/instituicoes/${txtId.value}`;
+                 metodo = 'PUT';
+            }
+
+            paragrafoMensagem.textContent = 'Salvando...';
+
+            try {
+                const resposta = await fetch(url, {
+                    method: metodo,
+                    body: JSON.stringify(dadosInstituicao),
+                    headers: {
+                        'Content-type': 'application/json; charset=UTF-8',
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+
+                if (!resposta.ok) {
+                    let erroMsg = `Erro ${resposta.status}: ${resposta.statusText}`;
+                    try {
+                        const erroJson = await resposta.json();
+                        erroMsg = erroJson.message || erroJson.error || erroMsg;
+                    } catch (e) { /* Ignora erro ao parsear json do erro */ }
+                    throw new Error(erroMsg);
+                }
+
+                paragrafoMensagem.textContent = `Instituição ${criandoNovoInstituicao ? 'criada' : 'atualizada'} com sucesso!`;
+                inicializar();
+
+            } catch (error) {
+                console.error("Erro ao salvar:", error);
+                const acao = criandoNovoInstituicao ? "criar" : "alterar";
+                paragrafoMensagem.textContent = `Erro ao ${acao} Instituição: ${error.message}`;
+            }
+        }
+
+        function cancelarEdicao() {
+            inicializar();
+        }
+
+        function selecionarInstituicao(id, nome, email, cnpj) {
+            paragrafoMensagem.innerHTML = 'Altere e salve os dados da Instituição, ou então apague o registro.'
+
+            txtId.value = id;
+            txtNome.value = nome || '';
+            txtEmail.value = email || '';
+            let cnpjFormatado = cnpj || '';
+             if (cnpjFormatado.length === 14) {
+                  cnpjFormatado = cnpjFormatado.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+             }
+            txtCnpj.value = cnpjFormatado;
+            txtSenha.value = '';
+            txtSenha.placeholder = "Deixe em branco para manter a senha atual";
+
+            txtId.disabled = true;
+            txtNome.disabled = false;
+            txtEmail.disabled = false;
+            txtCnpj.disabled = false;
+            txtSenha.disabled = false;
+
+            btnNovo.disabled = true;
+            btnSalvar.disabled = false;
+            btnApagar.disabled = false;
+            btnCancelar.disabled = false;
+            criandoNovoInstituicao = false;
+        }
+
+        async function apagarInstituicao() {
+            if (!txtId.value) {
+                 alert("Nenhuma instituição selecionada para apagar.");
+                 return;
+             }
+
+            if (!confirm(`Tem certeza que deseja apagar a Instituição ${txtNome.value || '(sem nome)'} (ID: ${txtId.value})?`)) {
+                return;
+            }
+
+            paragrafoMensagem.textContent = 'Apagando...';
+
+            try {
+                 const resposta = await fetch('/api/instituicoes/' + txtId.value, {
+                     method: 'DELETE',
+                     headers: {'Authorization': 'Bearer ' + token }
+                 });
+
+                 if (resposta.status === 401 || resposta.status === 403) {
+                    throw new Error(`Acesso não autorizado (${resposta.status}). Faça login.`);
+                 }
+                 if (!resposta.ok && resposta.status !== 204) {
+                      let erroMsg = `Erro ${resposta.status}: ${resposta.statusText}`;
+                      try {
+                          const erroJson = await resposta.json();
+                          erroMsg = erroJson.message || erroJson.error || erroMsg;
+                      } catch (e) { /* Ignora erro ao parsear */ }
+                     throw new Error(erroMsg);
+                 }
+
+                 paragrafoMensagem.textContent = 'Instituição apagada com sucesso!';
+                 inicializar();
+
+            } catch(error) {
+                 console.error("Erro ao apagar instituição:", error);
+                 paragrafoMensagem.textContent = `Erro ao apagar instituição: ${error.message}`;
+                 if (error.message.includes("Acesso não autorizado")) {
+                     logout();
+                 }
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.replace("/html/login.html");
+        }
+
+    </script>
+</body>
+</html>

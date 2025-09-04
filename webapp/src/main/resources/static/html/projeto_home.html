@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Projetos Cadastrados</title>
+    <link rel="icon" href="logo.svg" type="image/x-icon">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: #f8f862; 
+            color: #333;
+            padding: 0;
+            padding-bottom: 20px;
+        }
+
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 30px;
+            background-color: #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+
+        header img {
+            height: 50px;
+        }
+
+        nav a {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            margin-right: 60px;
+            transition: background-color 0.3s;
+        }
+
+        nav a:hover {
+            background-color: #388e3c;
+        }
+
+        .wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: calc(30vh - 30px); 
+            padding-top: 10px;
+        }              
+
+        .cards-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 30px;
+            max-width: 95%;
+            margin: 0 auto;
+        }
+
+        .card {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+            flex: 1 1 45%;
+            min-width: 350px;
+            max-width: 600px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        table th,
+        table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        table th {
+            background-color: #f2f2f0;
+            font-weight: bold;
+        }
+
+        table tbody tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        .busca {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .busca input {
+            padding: 10px;
+            width: 280px;
+            max-width: 90%;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+
+        .busca input:focus {
+            border-color: #007BFF;
+            outline: none;
+        }
+
+        .busca button {
+            padding: 10px 16px;
+            margin-left: 8px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .busca button:hover {
+            background-color: #0056b3;
+        }
+
+        #mensagem,
+        #mensagemSeusProjetos {
+            text-align: center;
+            margin: 10px 0;
+            font-weight: bold;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="home.html">
+            <img src="logo_nome.svg" alt="Logo VoluntariUs">
+        </a>
+        <nav>
+            <a href="projeto_cadastro_home.html">Cadastrar Novo Projeto</a>
+        </nav>
+    </header>
+
+    <div class="wrapper"></div>
+    <div class="cards-container">
+        <div class="card">
+            <h2>Buscar Projetos</h2>
+
+            <div class="busca">
+                <input type="text" id="campoBusca" placeholder="Digite o nome do projeto">
+                <button onclick="buscarProjetos()">Buscar</button>
+            </div>
+
+            <p id="mensagem"></p>
+
+            <table id="tabelaProjetosBusca">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Email</th>
+                        <th>Descrição</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Seus Projetos Cadastrados</h2>
+            <p id="mensagemSeusProjetos"></p>
+            <table id="tabelaSeusProjetos">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Email</th>
+                        <th>Descrição</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const campoBusca = document.getElementById('campoBusca');
+        const tabelaBuscaBody = document.querySelector('#tabelaProjetosBusca tbody');
+        const tabelaUsuarioBody = document.querySelector('#tabelaSeusProjetos tbody');
+        const mensagemBusca = document.getElementById('mensagem');
+        const mensagemSeusProjetos = document.getElementById('mensagemSeusProjetos');
+
+        campoBusca.addEventListener('keypress', function (event) {
+            if (event.key === 'Enter') {
+                buscarProjetos();
+            }
+        });
+
+        async function buscarProjetos() {
+            const termo = campoBusca.value.trim();
+            tabelaBuscaBody.innerHTML = '';
+            mensagemBusca.innerText = 'Buscando...';
+
+            if (!termo) {
+                mensagemBusca.innerText = 'Digite um termo para buscar projetos.';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/projetos/buscar?termo=${encodeURIComponent(termo)}`, {
+                    headers: {
+                        'Authorization': token ? 'Bearer ' + token : '',
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const erro = await response.text();
+                    throw new Error(erro || 'Erro na requisição de busca');
+                }
+
+                const projetos = await response.json();
+                if (projetos.length === 0) {
+                    mensagemBusca.innerText = 'Nenhum projeto encontrado para o termo buscado.';
+                } else {
+                    mensagemBusca.innerText = `Encontrados ${projetos.length} projeto(s).`;
+                    projetos.forEach(p => {
+                        const linha = tabelaBuscaBody.insertRow();
+                        linha.insertCell().textContent = p.nomeProjeto || 'Não informado';
+                        linha.insertCell().textContent = p.email || 'Não informado';
+                        linha.insertCell().textContent = p.descricao || 'Não informada';
+                    });
+                }
+            } catch (err) {
+                console.error('Erro ao buscar projetos:', err);
+                mensagemBusca.innerText = 'Erro ao buscar projetos. Tente novamente.';
+            }
+        }
+
+        async function listarProjetosDoUsuario() {
+            mensagemSeusProjetos.textContent = 'Carregando seus projetos...';
+            tabelaUsuarioBody.innerHTML = '';
+
+            try {
+                const resposta = await fetch('/api/projetos', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': token ? 'Bearer ' + token : '',
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!resposta.ok) {
+                    throw new Error(`Erro na requisição: ${resposta.status} ${resposta.statusText}`);
+                }
+
+                const projetos = await resposta.json();
+                preencherTabelaSeusProjetos(projetos);
+
+            } catch (error) {
+                console.error('Erro ao listar seus projetos:', error);
+                mensagemSeusProjetos.textContent = `Erro ao carregar seus projetos.`;
+                const linhaErro = tabelaUsuarioBody.insertRow();
+                const celulaErro = linhaErro.insertCell();
+                celulaErro.colSpan = 3;
+                celulaErro.textContent = 'Não foi possível carregar seus projetos.';
+                celulaErro.style.textAlign = 'center';
+                celulaErro.style.color = 'red';
+            }
+        }
+
+        function preencherTabelaSeusProjetos(projetos) {
+            tabelaUsuarioBody.innerHTML = '';
+            if (projetos && projetos.length > 0) {
+                mensagemSeusProjetos.textContent = `Você tem ${projetos.length} projeto(s) cadastrado(s).`;
+                projetos.forEach(p => {
+                    const linha = tabelaUsuarioBody.insertRow();
+                    linha.insertCell().textContent = p.nomeProjeto || 'Não informado';
+                    linha.insertCell().textContent = p.email || 'Não informado';
+                    linha.insertCell().textContent = p.descricao || 'Não informada';
+                });
+            } else {
+                mensagemSeusProjetos.textContent = 'Você ainda não cadastrou nenhum projeto.';
+                const linha = tabelaUsuarioBody.insertRow();
+                const celula = linha.insertCell();
+                celula.colSpan = 3;
+                celula.textContent = 'Nenhum projeto cadastrado por você.';
+                celula.style.textAlign = 'center';
+            }
+        }
+
+        window.onload = () => {
+            listarProjetosDoUsuario();
+        };
+    </script>
+</body>
+</html>

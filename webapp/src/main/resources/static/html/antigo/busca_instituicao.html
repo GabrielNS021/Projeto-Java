@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Busca de Instituições</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://unpkg.com/sakura.css/css/sakura.css" type="text/css">
+    <style>
+        #btnPesquisar {
+            margin-left: 11px;
+        }
+        #tabelaResultados {
+            margin-top: 21px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Buscar Instituições</h1>
+
+    <div>
+        <label for="txtTermoBusca">Termo de Busca:</label>
+        <input type="text" id="txtTermoBusca" placeholder="Digite nome ou email">
+        <button id="btnPesquisar" onclick="realizarBusca()">Pesquisar</button>
+        <button onclick="window.location.href='/html/instituicoes.html'">Gerenciar Instituições</button>
+        <button onclick="logout()" id="btnLogout">Logout</button>
+    </div>
+
+    <p style="font-weight:bold" id="paragrafoMensagemBusca">Digite um termo e clique em Pesquisar.</p>
+
+    <table id="tabelaResultados">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Email</th>
+            </tr>
+        </thead>
+        <tbody id="corpoTabelaResultados">
+        </tbody>
+    </table>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.replace("/html/login.html");
+        }
+
+        const txtTermoBusca = document.querySelector('#txtTermoBusca');
+        const corpoTabelaResultados = document.querySelector('#corpoTabelaResultados');
+        const paragrafoMensagemBusca = document.querySelector('#paragrafoMensagemBusca');
+
+
+        async function realizarBusca() {
+            const termo = txtTermoBusca.value.trim();
+
+            paragrafoMensagemBusca.innerHTML = `Buscando por "${termo}"...`;
+            corpoTabelaResultados.innerHTML = '';
+
+            const termoCodificado = encodeURIComponent(termo);
+            const url = `/api/Instituicoes?termo=${termoCodificado}`;
+
+            try {
+                const resposta = await fetch(url, {
+                    method: 'GET',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!resposta.ok) {
+                     if (resposta.status === 401 || resposta.status === 403) {
+                         throw new Error(`Acesso não autorizado (HTTP ${resposta.status}). Faça login novamente.`);
+                     }
+                    throw new Error(`Erro HTTP: ${resposta.status}`);
+                }
+
+                const instituicoes = await resposta.json();
+                exibirResultados(instituicoes, termo);
+
+            } catch (error) {
+                console.error("Erro ao buscar instituições:", error);
+                paragrafoMensagemBusca.innerHTML = `Erro ao buscar instituições: ${error.message}.`;
+                 if (error.message.includes("Acesso não autorizado")) {
+                     logout();
+                 }
+                corpoTabelaResultados.innerHTML = '';
+            }
+        }
+
+        function exibirResultados(instituicoes, termo) {
+            corpoTabelaResultados.innerHTML = '';
+
+            if (!instituicoes || instituicoes.length === 0) {
+                 if (termo) {
+                    paragrafoMensagemBusca.innerHTML = `Nenhuma instituição encontrada para o termo "${termo}".`;
+                 } else {
+                     paragrafoMensagemBusca.innerHTML = `Nenhuma instituição encontrada. Tente refinar sua busca ou <a href='/html/instituicoes.html'>gerencie instituições</a>.`;
+                 }
+                return;
+            }
+
+            let linhasTabela = '';
+            instituicoes.forEach(v => {
+                if (v && typeof v === 'object') {
+                    linhasTabela += `
+                        <tr>
+                            <td>${v.id !== null && v.id !== undefined ? v.id : 'N/A'}</td>
+                            <td>${v.nome || 'N/A'}</td>
+                            <td>${v.email || 'N/A'}</td>
+                        </tr>
+                    `;
+                } else {
+                    console.warn("Item inválido recebido:", v);
+                }
+            });
+
+            corpoTabelaResultados.innerHTML = linhasTabela;
+
+            if (termo) {
+                paragrafoMensagemBusca.innerHTML = `Resultados da busca por "${termo}": ${instituicoes.length} instituição(s) encontrada(s).`;
+            } else {
+                paragrafoMensagemBusca.innerHTML = `Exibindo todas as ${instituicoes.length} instituições cadastradas.`;
+            }
+        }
+
+        txtTermoBusca.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                realizarBusca();
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.replace("/html/login.html");
+        }
+
+    </script>
+</body>
+</html>

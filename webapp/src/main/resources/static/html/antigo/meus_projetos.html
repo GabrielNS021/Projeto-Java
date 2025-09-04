@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Projeto</title>
+    <link rel="stylesheet" href="style_projetos.css"> <!-- Reutilizando o CSS -->
+    <style>
+        /* Estilos adicionais específicos para esta página, se necessário */
+        .card { /* Ajustando o card principal talvez */
+            max-width: 600px;
+            text-align: left; /* Alinhar conteúdo à esquerda */
+        }
+        .projeto-detalhes {
+            background-color: #f8f8f8;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            border: 1px solid #eee;
+        }
+        .projeto-detalhes h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #027d02; /* Cor do botão de login */
+        }
+        .projeto-detalhes p {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+         .projeto-detalhes strong {
+             color: #333;
+         }
+        .loading, .error-message {
+            text-align: center;
+            padding: 20px;
+            font-weight: bold;
+        }
+        .error-message {
+            color: red;
+        }
+        button.logout-button { /* Estilo para o botão de sair */
+            background-color: #dc3545; /* Vermelho */
+            margin-top: 20px;
+            width: auto; /* Tamanho automático ou definido */
+            padding: 10px 20px;
+            float: right; /* Alinhar à direita */
+        }
+        button.logout-button:hover {
+            background-color: #c82333;
+        }
+        .clearfix::after { /* Para limpar o float do botão logout */
+          content: "";
+          clear: both;
+          display: table;
+        }
+    </style>
+</head>
+<body>
+    <div class="card clearfix"> <!-- Adicionado clearfix -->
+        <h2>Meu Projeto</h2>
+
+        <div id="infoProjeto">
+            <p class="loading">Carregando informações do projeto...</p>
+            <!-- Os detalhes do projeto serão inseridos aqui pelo JavaScript -->
+        </div>
+
+        <button onclick="logout()" class="logout-button">Sair</button>
+    </div>
+
+    <script>
+        // Função para buscar o token JWT do localStorage
+        function getToken() {
+            return localStorage.getItem('token');
+        }
+
+        // Função para fazer logout
+        function logout() {
+            localStorage.removeItem('token'); // Remove o token
+            window.location.href = 'projeto_login.html'; // Redireciona para a página de login
+        }
+
+        // Função assíncrona para buscar e exibir os dados do projeto
+        async function carregarDadosProjeto() {
+            const token = getToken();
+            const infoDiv = document.getElementById('infoProjeto');
+
+            // Se não houver token, redireciona para o login imediatamente
+            if (!token) {
+                logout(); // Chama a função logout que redireciona
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/projetos/me', {
+                    method: 'GET',
+                    headers: {
+                        // Envia o token JWT no cabeçalho Authorization
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json' // Boa prática
+                    }
+                });
+
+                // Se o token for inválido/expirado (Unauthorized/Forbidden)
+                if (response.status === 401 || response.status === 403) {
+                    console.warn("Token inválido ou expirado. Fazendo logout.");
+                    logout();
+                    return;
+                }
+
+                // Se a resposta não for OK (ex: 404, 500)
+                if (!response.ok) {
+                    let errorMsg = `Erro ao buscar dados: ${response.status}`;
+                    try {
+                        const errorData = await response.json();
+                        if (errorData && errorData.message) {
+                            errorMsg = errorData.message;
+                        }
+                    } catch (e) { /* Ignora erro de parse se não for JSON */ }
+                    throw new Error(errorMsg);
+                }
+
+                // Se a resposta for OK, processa o JSON
+                const projeto = await response.json();
+
+                // Limpa a mensagem de "Carregando..."
+                infoDiv.innerHTML = '';
+
+                // Cria e adiciona os elementos HTML com os dados do projeto
+                if (projeto) {
+                    const detalhesDiv = document.createElement('div');
+                    detalhesDiv.className = 'projeto-detalhes';
+
+                    // CUIDADO: Não exiba a senha!
+                    detalhesDiv.innerHTML = `
+                        <h3>${projeto.nomeProjeto || 'Nome Indisponível'}</h3>
+                        <p><strong>ID:</strong> ${projeto.id}</p>
+                        <p><strong>Email:</strong> ${projeto.email || 'N/D'}</p>
+                        <p><strong>Descrição:</strong> ${projeto.descricao || 'Sem descrição.'}</p>
+                        `;
+                        // Adicione outros campos aqui se desejar (ex: voluntarios, se aplicável)
+
+                    infoDiv.appendChild(detalhesDiv);
+                } else {
+                     infoDiv.innerHTML = '<p class="error-message">Não foi possível encontrar os dados do projeto.</p>';
+                }
+
+            } catch (error) {
+                console.error('Falha ao carregar dados do projeto:', error);
+                // Exibe uma mensagem de erro para o usuário
+                infoDiv.innerHTML = `<p class="error-message">Ocorreu um erro: ${error.message}. Tente recarregar a página ou fazer login novamente.</p>`;
+            }
+        }
+
+        // Chama a função para carregar os dados quando a página terminar de carregar
+        document.addEventListener('DOMContentLoaded', carregarDadosProjeto);
+
+    </script>
+</body>
+</html>

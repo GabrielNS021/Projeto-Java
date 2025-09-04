@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Buscar Projetos</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #f4f6f8;
+            color: #333;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        nav {
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: #0077cc;
+            font-weight: 500;
+        }
+
+        h1, h2 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        div {
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 10px 18px;
+            background-color: #0077cc;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #005fa3;
+        }
+
+        p#paragrafoMensagem {
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            max-width: 800px;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #e6ecf1;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .loading {
+            cursor: wait;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="telainscricao.html">Gerenciar Projetos</a>
+        <a href="javascript:void(0)" onclick="logout()">Logout</a>
+    </nav>
+
+    <h1>Buscar Projetos</h1>
+
+    <div>
+        <input type="text" id="txtTermoBusca" placeholder="Digite nome da pessoa ou projeto">
+        <button onclick="realizarBusca()" id="btnBuscar">Pesquisar</button>
+    </div>
+
+    <p id="paragrafoMensagem"></p>
+
+    <h2>Resultados da Busca</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Projeto</th>
+            </tr>
+        </thead>
+        <tbody id="corpoTabelaResultados"></tbody>
+    </table>
+
+    <script>
+        var token = localStorage.getItem('token');
+        if (!token) {
+            window.location.replace("login.html");
+        }
+
+        const txtTermoBusca = document.querySelector('#txtTermoBusca');
+        const btnBuscar = document.querySelector('#btnBuscar');
+        const corpoTabelaResultados = document.querySelector('#corpoTabelaResultados');
+        const paragrafoMensagem = document.querySelector('#paragrafoMensagem');
+
+        txtTermoBusca.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                realizarBusca();
+            }
+        });
+
+        async function realizarBusca() {
+            const termo = txtTermoBusca.value.trim();
+            paragrafoMensagem.innerHTML = '';
+            corpoTabelaResultados.innerHTML = '';
+
+            if (!termo) {
+                paragrafoMensagem.innerHTML = 'Por favor, digite um termo para buscar.';
+                return;
+            }
+
+            document.body.classList.add('loading');
+            btnBuscar.disabled = true;
+            paragrafoMensagem.innerHTML = 'Buscando...';
+
+            const termoCodificado = encodeURIComponent(termo);
+            const url = `/api/inscricoes/buscar?termo=${termoCodificado}`;
+
+            try {
+                const resposta = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!resposta.ok) {
+                    throw new Error(`Erro HTTP: ${resposta.status} ${resposta.statusText}`);
+                }
+
+                const inscricoes = await resposta.json();
+                preencherTabelaResultados(inscricoes);
+
+                if (inscricoes.length === 0) {
+                     paragrafoMensagem.innerHTML = `Nenhum Projeto encontrado para o termo: "${termo}"`;
+                } else {
+                     paragrafoMensagem.innerHTML = `Encontrados ${inscricoes.length} projeto(s).`;
+                }
+
+            } catch (error) {
+                console.error("Erro ao buscar projeto:", error);
+                paragrafoMensagem.innerHTML = `Erro ao realizar a busca: ${error.message}. Verifique o console para mais detalhes.`;
+            } finally {
+                document.body.classList.remove('loading');
+                btnBuscar.disabled = false;
+            }
+        }
+
+        function preencherTabelaResultados(inscricoes) {
+            let linhasTabela = '';
+            inscricoes.forEach(v => {
+                linhasTabela +=
+                    `<tr>
+                        <td>${v.id}</td>
+                        <td>${v.nome}</td>
+                        <td>${v.projeto}</td>
+                    </tr>\n`;
+            });
+            corpoTabelaResultados.innerHTML = linhasTabela;
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.replace("login.html");
+        }
+    </script>
+</body>
+</html>

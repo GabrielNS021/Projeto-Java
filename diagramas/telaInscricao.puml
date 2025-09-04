@@ -1,0 +1,9 @@
+class telaInscricao {
+    projeto
+    nome
+}
+
+object "<u>catan:telaInscricao</u>" as catan {
+    projeto: "Projeto 1"
+    nome: "João"
+}

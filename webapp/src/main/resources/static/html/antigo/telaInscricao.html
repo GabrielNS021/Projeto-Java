@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+
+    <head>
+        <title>Projetos</title>
+        <meta charset="UTF-8">
+        <link rel="stylesheet" href="https://unpkg.com/sakura.css/css/sakura.css" type="text/css">
+    </head>
+
+    <body>
+        <h1>Gerenciamento de Projetos</h1>
+
+        <table>
+            <tr> <td>ID:</td> <td><input type="text" id="txtId" disabled></td> </tr>
+            <tr> <td>Nome:</td> <td><input type="text" id="txtNome"></td> </tr>
+            <tr> <td>Projeto:</td> <td><input type="text" id="txtProjeto"></td> </tr>
+            <tr><td></td><td>
+                <input type="button" value="Novo" onclick="novoProjeto()" id="btnNovo">
+                <input type="button" value="Salvar" onclick="salvarProjeto()" id="btnSalvar">
+                <input type="button" value="Apagar" onclick="apagarProjeto()" id="btnApagar">
+                <input type="button" value="Cancelar" onclick="cancelarEdicao()" id="btnCancelar">
+                <input type="button" value="Logout" onclick="logout()" id="btnLogout">
+            </td></tr>
+        </table>
+
+        <p style="font-weight:bold" id="paragrafoMensagem"></p>
+
+        <table>
+            <tr> <th>ID</th> <th>Nome</th> <th>Projeto</th></tr>
+
+            <tbody id="corpoTabelaProjetos"> </tbody>
+        </table>
+
+
+        <script>
+
+var token = localStorage.getItem('token');
+if (!token) {
+	window.location.replace("/html/login.html");
+}
+const corpoTabela = document.querySelector('#corpoTabelaProjetos');
+const paragrafoMensagem = document.querySelector('#paragrafoMensagem');
+const txtId = document.querySelector('#txtId');
+const txtNome = document.querySelector('#txtNome');
+const txtProjeto = document.querySelector('#txtProjeto');           
+const btnNovo = document.querySelector('#btnNovo');
+const btnSalvar = document.querySelector('#btnSalvar');
+const btnApagar = document.querySelector('#btnApagar');
+const btnCancelar = document.querySelector('#btnCancelar');
+var criandoNovoProjeto = false;
+inicializar();
+
+function inicializar() {
+    paragrafoMensagem.innerHTML =  'Pressione o botão Novo ou selecione um projeto da lista:';
+    txtId.value = '';
+    txtNome.value = '';
+    txtProjeto.value = '';        
+    txtId.disabled = true;
+    txtNome.disabled = true;
+    txtProjeto.disabled = true;       
+    btnNovo.disabled = false;
+    btnSalvar.disabled = true;
+    btnApagar.disabled = true;
+    btnCancelar.disabled = true;
+    criandoNovoProjeto = false;
+    listarTodosProjetos();
+}
+
+async function listarTodosProjetos() {
+	fetch('/api/inscricoes' ,{
+        method: 'GET',
+        headers: {'Authorization': 'Bearer ' + token }
+    })
+    .then(resposta => { if (!resposta.ok) throw Error(resposta.status); return resposta; } )
+    .then(resposta => resposta.json())
+    .then(json => preencherTabela(json))
+    .catch(function(error) {
+        paragrafoMensagem.innerHTML = "Erro ao listar Projetos (código " + error.message + ")";
+    });
+}
+
+function preencherTabela(inscricoes) {
+	var linhasTabela = '';
+	var n = inscricoes.length;
+	for (var i=0; i<n; i++) {
+		var v = inscricoes[i];
+		linhasTabela +=
+			`<tr> ` +
+            `<td><a href="javascript:void(0)" onclick="selecionarProjeto('${v.id}', '${v.nome}', '${v.projeto}')">${v.id}</a></td>`
+             + ` <td>${v.nome}</td> <td>${v.projeto}</td></tr> \n`;
+	}
+	corpoTabela.innerHTML = linhasTabela;
+}
+
+function novoProjeto() {
+    paragrafoMensagem.innerHTML = 'Preencha os dados do novo projeto...';
+    txtId.disabled = true;
+    txtNome.disabled = false;
+    txtProjeto.disabled = false;      
+    btnNovo.disabled = true;
+    btnSalvar.disabled = false;
+    btnApagar.disabled = true;
+    btnCancelar.disabled = false;
+    criandoNovoProjeto = true;
+    txtNome.focus();
+}
+
+async function salvarProjeto() {
+    const dadosProjeto = {
+        'nome': txtNome.value,
+        'projeto': txtProjeto.value,        
+    };
+
+    let url = '/api/inscricoes';
+    let metodo = 'POST';
+
+    if (!criandoNovoProjeto) {
+        dadosProjeto.id = txtId.value;
+        url = `/api/inscricoes/${txtId.value}`;
+        metodo = 'PUT';
+    }
+
+    fetch(url, {
+        method: metodo,
+        body: JSON.stringify(dadosProjeto),
+        headers: {
+            'Content-type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        }
+    })
+    .then(resposta => { if (!resposta.ok) throw Error(resposta.status); return resposta; } )
+    .then(resposta => resposta.json())
+    .then(json => inicializar())
+    .catch(function(error) {
+        const acao = criandoNovoProjeto ? "criar" : "alterar";
+        paragrafoMensagem.innerHTML = `Erro ao ${acao} Projeto (código ${error.message})`;
+    });
+}
+
+function cancelarEdicao() {
+	inicializar();
+}
+
+function selecionarProjeto(id, nome, projeto) {
+    paragrafoMensagem.innerHTML = 'Altere e salve os dados do projeto, ou então apague o registro do projeto.'
+    txtId.value = id;
+    txtNome.value = nome;
+    txtProjeto.value = projeto;         
+    txtId.disabled = true;
+    txtNome.disabled = false;
+    txtProjeto.disabled = false;      
+    btnNovo.disabled = true;
+    btnSalvar.disabled = false;
+    btnApagar.disabled = false;
+    btnCancelar.disabled = false;
+    criandoNovoProjeto = false;
+}
+
+async function apagarProjeto() {
+    if (!confirm(`Tem certeza que deseja apagar o Projeto ${txtNome.value} (ID: ${txtId.value})?`)) {
+        return;
+    }
+
+	fetch('/api/inscricoes/' + txtId.value, {
+        method: 'DELETE',
+        headers: {'Authorization': 'Bearer ' + token }
+    })
+    .then(resposta => { if (!resposta.ok) throw Error(resposta.status); return resposta; } )
+    .then(resposta => inicializar())
+    .catch(function(error) {
+        paragrafoMensagem.innerHTML = "Erro ao apagar projeto (código " + error.message + ")";
+    });
+}
+
+function logout() {
+	localStorage.removeItem('token');
+	window.location.replace("/html/login.html");
+}
+
+        </script>
+	</body>
+</html>

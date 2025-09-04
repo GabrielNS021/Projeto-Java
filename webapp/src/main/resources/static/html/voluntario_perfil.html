@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="logo.svg" type="image/x-icon">
+    <title>Perfil do Voluntário - VoluntariUs</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        header {
+            min-height: 15vh;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 30px;
+            background-color: white;
+        }
+        header a {
+            text-decoration: none;
+            color: black;
+            font-weight: bold;
+            font-size: 1.4em;
+            display: flex;
+            align-items: center;
+        }
+        header img {
+            height: 10vh;
+            max-height: 70px;
+            width: auto;
+        }
+        nav {
+            display: flex;
+            gap: 30px;
+        }
+        main {
+            flex: 1;
+            background: linear-gradient(to right, #00B74A, #004AAD);
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+        .secoes-projetos {
+            background-color: white;
+            width: 100%;
+            border-radius: 15px;
+            padding: 20px 40px;
+            display: flex;
+            flex-direction: column;
+            font-size: 1.2em;
+            gap: 20px;
+        }
+        .secoes-projetos h2 {
+            font-size: 1.8em;
+            text-align: center;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background-color: #f4f4f4;
+        }
+        .btn-inscrever {
+            padding: 6px 12px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #00B74A;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="home.html">
+            <img src="logo_nome.svg" alt="Logo VoluntariUs">
+        </a>
+        <nav>
+            <a href="projeto_login.html">Projeto</a>
+            <a href="voluntario_login.html">Voluntário</a>
+            <a href="dashboards.html">Dashboards</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="secoes-projetos">
+            <h2>Meus Projetos Inscritos</h2>
+            <div id="meus-projetos">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody id="projetos-inscritos-body">
+                        <!-- Linhas serão inseridas via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="secoes-projetos">
+            <h2>Todos os Projetos</h2>
+            <div id="todos-projetos">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Descrição</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="todos-projetos-body">
+                        <!-- Linhas serão inseridas via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Recupera volunteerId de query string, ex: perfil.html?volunteerId=1
+        const params = new URLSearchParams(window.location.search);
+        const volunteerId = params.get('volunteerId');
+
+        async function fetchVoluntario() {
+            const resp = await fetch(`/api/voluntarios/${volunteerId}`);
+            if (!resp.ok) throw new Error('Erro ao buscar voluntário');
+            return resp.json();
+        }
+
+        async function fetchTodosProjetos() {
+            const resp = await fetch('/api/projetos');
+            if (!resp.ok) throw new Error('Erro ao buscar projetos');
+            return resp.json();
+        }
+
+        async function inscrever(volunteerId, projetoId) {
+            await fetch(`/api/projetos/${projetoId}/inscrever`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ volunteerId })
+            });
+            // Recarrega listas
+            await loadData();
+        }
+
+        function criarLinhaInscrito(proj) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${proj.nome}</td><td>${proj.descricao}</td>`;
+            return tr;
+        }
+
+        function criarLinhaTodos(proj) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${proj.nome}</td>
+                <td>${proj.descricao}</td>
+                <td><button class="btn-inscrever" onclick="inscrever(${volunteerId}, ${proj.id})">+</button></td>
+            `;
+            return tr;
+        }
+
+        async function loadData() {
+            try {
+                const [vol, todos] = await Promise.all([fetchVoluntario(), fetchTodosProjetos()]);
+                const inscritosBody = document.getElementById('projetos-inscritos-body');
+                const todosBody = document.getElementById('todos-projetos-body');
+                inscritosBody.innerHTML = '';
+                todosBody.innerHTML = '';
+
+                // Preenche Meus Projetos
+                vol.projetosInscritos.forEach(proj => {
+                    inscritosBody.appendChild(criarLinhaInscrito(proj));
+                });
+
+                // Preenche Todos Projetos
+                todos.forEach(proj => {
+                    todosBody.appendChild(criarLinhaTodos(proj));
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // Carrega dados ao inicializar
+        loadData();
+    </script>
+</body>
+</html>

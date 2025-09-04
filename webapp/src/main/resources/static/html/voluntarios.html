@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+
+    <head>
+        <title>Voluntários</title>
+        <meta charset="UTF-8">
+        <link rel="stylesheet" href="https://unpkg.com/sakura.css/css/sakura.css" type="text/css">
+    </head>
+
+    <body>
+        <h1>Gerenciamento de Voluntários</h1>
+
+        <table>
+            <tr> <td>ID:</td> <td><input type="text" id="txtId" disabled></td> </tr>
+            <tr> <td>Nome:</td> <td><input type="text" id="txtNome"></td> </tr>
+            <tr> <td>Email:</td> <td><input type="text" id="txtEmail"></td> </tr>
+            <tr> <td>Senha:</td> <td><input type="text" id="txtSenha"></td> </tr>
+            <tr> <td>Nascimento:</td> <td><input type="text" id="txtNascimento"></td> </tr>
+            <tr> <td>CPF:</td> <td><input type="text" id="txtCpf"></td> </tr>
+            <tr><td></td><td>
+                <input type="button" value="Novo" onclick="novoVoluntario()" id="btnNovo">
+                <input type="button" value="Salvar" onclick="salvarVoluntario()" id="btnSalvar">
+                <input type="button" value="Apagar" onclick="apagarVoluntario()" id="btnApagar">
+                <input type="button" value="Cancelar" onclick="cancelarEdicao()" id="btnCancelar">
+                <input type="button" value="Logout" onclick="logout()" id="btnLogout">
+            </td></tr>
+        </table>
+
+        <p style="font-weight:bold" id="paragrafoMensagem"></p>
+
+        <table>
+            <tr> <th>ID</th> <th>Nome</th> <th>Email</th> <th>Senha</th> <th>Nascimento</th> <th>CPF</th> </tr>
+
+            <tbody id="corpoTabelaVoluntarios"> </tbody>
+        </table>
+
+
+        <script>
+
+var token = localStorage.getItem('token');
+if (!token) {
+	window.location.replace("/html/login.html");
+}
+const corpoTabela = document.querySelector('#corpoTabelaVoluntarios');
+const paragrafoMensagem = document.querySelector('#paragrafoMensagem');
+const txtId = document.querySelector('#txtId');
+const txtNome = document.querySelector('#txtNome');
+const txtEmail = document.querySelector('#txtEmail');           
+const txtSenha = document.querySelector('#txtSenha');           
+const txtNascimento = document.querySelector('#txtNascimento'); 
+const txtCpf = document.querySelector('#txtCpf');               
+const btnNovo = document.querySelector('#btnNovo');
+const btnSalvar = document.querySelector('#btnSalvar');
+const btnApagar = document.querySelector('#btnApagar');
+const btnCancelar = document.querySelector('#btnCancelar');
+var criandoNovoVoluntario = false;
+inicializar();
+
+function inicializar() {
+    paragrafoMensagem.innerHTML =  'Pressione o botão Novo ou selecione um voluntário da lista:';
+    txtId.value = '';
+    txtNome.value = '';
+    txtEmail.value = '';        
+    txtSenha.value = '';        
+    txtNascimento.value = '';   
+    txtCpf.value = '';          
+    txtId.disabled = true;
+    txtNome.disabled = true;
+    txtEmail.disabled = true;       
+    txtSenha.disabled = true;       
+    txtNascimento.disabled = true;  
+    txtCpf.disabled = true;         
+    btnNovo.disabled = false;
+    btnSalvar.disabled = true;
+    btnApagar.disabled = true;
+    btnCancelar.disabled = true;
+    criandoNovoVoluntario = false;
+    listarTodosVoluntarios();
+}
+
+async function listarTodosVoluntarios() {
+	fetch('/api/voluntarios' ,{
+        method: 'GET',
+        headers: {'Authorization': 'Bearer ' + token }
+    })
+    .then(resposta => { if (!resposta.ok) throw Error(resposta.status); return resposta; } )
+    .then(resposta => resposta.json())
+    .then(json => preencherTabela(json))
+    .catch(function(error) {
+        paragrafoMensagem.innerHTML = "Erro ao listar voluntários (código " + error.message + ")";
+    });
+}
+
+function preencherTabela(voluntarios) {
+	var linhasTabela = '';
+	var n = voluntarios.length;
+	for (var i=0; i<n; i++) {
+		var v = voluntarios[i];
+		linhasTabela +=
+			`<tr> ` +
+            `<td><a href="javascript:void(0)" onclick="selecionarVoluntario('${v.id}', '${v.nome}', '${v.email}', '${v.senha}', '${v.nascimento}', '${v.cpf}')">${v.id}</a></td>`
+             + ` <td>${v.nome}</td> <td>${v.email}</td> <td>${v.senha}</td> <td>${v.nascimento}</td> <td>${v.cpf}</td> </tr> \n`;
+	}
+	corpoTabela.innerHTML = linhasTabela;
+}
+
+function novoVoluntario() {
+    paragrafoMensagem.innerHTML = 'Preencha os dados do novo voluntário...';
+    txtId.disabled = true;
+    txtNome.disabled = false;
+    txtEmail.disabled = false;      
+    txtSenha.disabled = false;      
+    txtNascimento.disabled = false; 
+    txtCpf.disabled = false;        
+    btnNovo.disabled = true;
+    btnSalvar.disabled = false;
+    btnApagar.disabled = true;
+    btnCancelar.disabled = false;
+    criandoNovoVoluntario = true;
+    txtNome.focus();
+}
+
+async function salvarVoluntario() {
+    const dadosVoluntario = {
+        'nome': txtNome.value,
+        'email': txtEmail.value,        
+        'senha': txtSenha.value,        
+        'nascimento': txtNascimento.value, 
+        'cpf': txtCpf.value             
+    };
+
+    let url = '/api/voluntarios';
+    let metodo = 'POST';
+
+    if (!criandoNovoVoluntario) {
+        dadosVoluntario.id = txtId.value;
+        url = `/api/voluntarios/${txtId.value}`;
+        metodo = 'PUT';
+    }
+
+    fetch(url, {
+        method: metodo,
+        body: JSON.stringify(dadosVoluntario),
+        headers: {
+            'Content-type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        }
+    })
+    .then(resposta => { if (!resposta.ok) throw Error(resposta.status); return resposta; } )
+    .then(resposta => resposta.json())
+    .then(json => inicializar())
+    .catch(function(error) {
+        const acao = criandoNovoVoluntario ? "criar" : "alterar";
+        paragrafoMensagem.innerHTML = `Erro ao ${acao} voluntário (código ${error.message})`;
+    });
+}
+
+function cancelarEdicao() {
+	inicializar();
+}
+
+function selecionarVoluntario(id, nome, email, senha, nascimento, cpf) {
+    paragrafoMensagem.innerHTML = 'Altere e salve os dados do voluntário, ou então apague o registro do voluntário.'
+    txtId.value = id;
+    txtNome.value = nome;
+    txtEmail.value = email;         
+    txtSenha.value = senha;         
+    txtNascimento.value = nascimento; 
+    txtCpf.value = cpf;             
+    txtId.disabled = true;
+    txtNome.disabled = false;
+    txtEmail.disabled = false;      
+    txtSenha.disabled = false;      
+    txtNascimento.disabled = false; 
+    txtCpf.disabled = false;        
+    btnNovo.disabled = true;
+    btnSalvar.disabled = false;
+    btnApagar.disabled = false;
+    btnCancelar.disabled = false;
+    criandoNovoVoluntario = false;
+}
+
+async function apagarVoluntario() {
+    if (!confirm(`Tem certeza que deseja apagar o voluntário ${txtNome.value} (ID: ${txtId.value})?`)) {
+        return;
+    }
+
+	fetch('/api/voluntarios/' + txtId.value, {
+        method: 'DELETE',
+        headers: {'Authorization': 'Bearer ' + token }
+    })
+    .then(resposta => { if (!resposta.ok) throw Error(resposta.status); return resposta; } )
+    .then(resposta => inicializar())
+    .catch(function(error) {
+        paragrafoMensagem.innerHTML = "Erro ao apagar voluntário (código " + error.message + ")";
+    });
+}
+
+function logout() {
+	localStorage.removeItem('token');
+	window.location.replace("/html/login.html");
+}
+
+        </script>
+	</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            fetch('/api/dashboard')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById("voluntarios").textContent = data.voluntarios;
+                    document.getElementById("projetos").textContent = data.projetos;
+                })
+                .catch(error => {
+                    console.error("Erro ao carregar dados do dashboard:", error);
+                });
+        });
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background: linear-gradient(to right, #37FF18, #9EFF7C);
+        }
+
+        header {
+            min-height: 15vh;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 30px;
+            background-color: white;
+        }
+
+        header a {
+            text-decoration: none;
+            color: black;
+            font-weight: bold;
+            font-size: 1.4em;
+            display: flex;
+            align-items: center;
+        }
+
+        header img {
+            height: 10vh;
+            max-height: 70px;
+            width: auto;
+        }
+
+        nav {
+            display: flex;
+            gap: 30px;
+        }
+
+        .dashboard-container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0px 0px 8px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .dashboard-container h1{
+            color: #000;
+        }
+
+        .card {
+            border: 1px solid #ccc;
+            padding: 1.5rem;
+            margin: 1rem auto;
+            border-radius: 8px;
+            box-shadow: 0px 0px 8px rgba(0, 0, 0, 0.1);
+            background-color: #f9f9f9;
+        }
+
+        .card h2 {
+            font-size: 1.6em;
+            color: #333;
+            margin-bottom: 1rem;
+        }
+
+        .card p {
+            font-size: 1.2em;
+            color: #555;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 16px;
+            text-decoration: none;
+            background-color: #00B74A;
+            color: white;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .btn:hover {
+            background-color: #004AAD;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="home.html">
+            <img src="logo_nome.svg" alt="Logo VoluntariUs">
+        </a>
+        <nav>
+            <a href="projeto_login.html">Projeto</a>
+            <a href="voluntario_login.html">Voluntário</a>
+            <a href="dashboards.html">Dashboards</a>           
+        </nav>
+    </header>
+
+    <div class="dashboard-container">
+        <h1>Dashboard</h1>
+        <div class="card">
+            <h2>Voluntários Cadastrados</h2>
+            <p id="voluntarios">...</p>
+        </div>
+        <div class="card">
+            <h2>Projetos Cadastrados</h2>
+            <p id="projetos">...</p>
+        </div>
+        <a href="home.html" class="btn">Voltar</a>
+    </div>
+</body>
+</html>

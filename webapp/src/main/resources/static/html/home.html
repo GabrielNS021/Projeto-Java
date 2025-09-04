@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoluntariUs</title>
+    <style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    html {
+        height: 100%;
+    }
+    body {
+        min-height: 100%;
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+    }
+    header, footer {
+        min-height: 15vh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 30px;
+        background-color: white;
+        width: 100%;
+    }
+
+    header a:first-child {
+        display: flex;
+        align-items: center;
+    }
+
+    header img, footer img {
+        height: 10vh;
+        max-height: 70px;
+        width: auto;
+    }
+
+    main {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        background: linear-gradient(to right, #00B74A, #004AAD);
+        color: white;
+        text-align: center;
+        padding: 40px 20px;
+        overflow-y: auto;
+        justify-content: center;
+        align-items: center;
+    }
+    nav {
+        display: flex;
+        gap: 30px;
+        font-weight: bold;
+        font-size: 1.4em;
+        align-items: center;
+    }
+    nav a {
+        text-decoration: none;
+        color: black;
+        transition: none;
+    }
+    nav a:hover{
+        background: linear-gradient(to right, #00B74A, #004AAD);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+
+    }
+    main h1 {
+        margin-bottom: 20px;
+        font-size: 2.5em;
+    }
+    main p {
+        margin: 10px auto;
+        max-width: 800px;
+        line-height: 1.6;
+    }
+    main ul {
+        list-style: none;
+        padding: 0;
+        margin: 30px 0;
+    }
+    main ul li {
+        margin: 10px 0;
+    }
+    footer {
+        justify-content: space-around;
+        align-items: center;
+        font-size: 1em;
+        text-align: center;
+        gap: 10px;
+        padding: 10px 30px;
+    }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="home.html">
+            <img src="logo_nome.svg" alt="Logo VoluntariUs">
+        </a>
+        <nav>
+            <a href="projeto_login.html">Projeto</a>
+            <a href="voluntario_login.html">Voluntario</a>
+            <a href="dashboards.html">Dashboards</a>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Bem-vindo ao VoluntariUs!</h1>
+        <p>Aqui, acreditamos que cada pessoa tem o poder de transformar o mundo — seja com seu tempo, suas habilidades ou seu apoio. Nosso propósito é conectar quem quer ajudar com quem precisa de ajuda. Se você quer fazer a diferença, o VoluntariUs é o seu espaço.</p>
+
+        <h3>Encontre seu caminho para impactar:</h3>
+        <ul>
+            <li><strong>Voluntário:</strong> Descubra projetos incríveis que precisam da sua energia, paixão e talento.</li>
+            <li><strong>Projeto:</strong> Divulgue sua iniciativa e encontre voluntários dispostos a caminhar ao seu lado.</li>
+        </ul>
+
+        <p>Cada pequena ação gera uma grande transformação.<br>
+        Junte-se ao VoluntariUs e seja parte dessa rede de impacto positivo.</p>
+
+        <h2>VoluntariUs — Ajudar é o que nos une.</h2>
+    </main>
+
+    <footer>
+        <img src="logo.svg" alt="Logo VoluntariUs">
+    </footer>
+
+</body>
+</html>

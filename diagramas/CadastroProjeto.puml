@@ -1,0 +1,16 @@
+class Projeto {
+    tipoDoProjeto
+    documentos
+    localidade
+    descricaoDoProjeto
+    imagensDoProjeto
+}
+
+object "<u>catan:Projeto</u>" as catan {
+    tipoProjeto: "Ação para Animais"
+    documentos: "Documentos do projeto"
+    localidade: "São Paulo"
+    descricaoDoProjeto: "Projeto para adocoção de animais"
+    imagensDoProjeto: "Imagens"
+}
+

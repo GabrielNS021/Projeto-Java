@@ -1,0 +1,11 @@
+class Projeto {
+    informacoesProjeto
+    listaProjetos
+    imagensProjeto
+}
+
+class "<u>catan:Projeto</u>" as catan {
+    informacoesProjeto: "Projeto de animais para adoção"
+    listaProjetos: "Projetos listados"
+    imagensProjeto: "Imagens para vitrine"
+}

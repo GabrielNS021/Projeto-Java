@@ -1,0 +1,14 @@
+class Instituicao {
+    nome
+    tipoServico
+    experienciaNecessaria
+    descricaoServico
+    formaPagamento
+}
+object "<u>instituicaoX:Instituicao</u>" as instituicaoX {
+    nome: "Instituição X"
+    tipoServico: "Financiar"
+    experienciaNecessaria: "Nenhuma"
+    descricaoServico: "Doação para projetos sociais"
+    formaPagamento: "Pix, Cartão, Boleto"
+}

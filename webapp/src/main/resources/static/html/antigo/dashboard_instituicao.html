@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Projetos Disponíveis</title>
+    <link rel="stylesheet" href="style_instituicao.css">
+    <style>
+      body {
+          min-height: 100vh;
+          display: block;
+          background: linear-gradient(to top right, #6a0dad, #c3a1e0) fixed;
+      }
+    </style>
+</head>
+<body>
+    <div class="projetos-container">
+        <h1>Projetos Disponíveis para Colaboração</h1>
+
+        <p style="font-weight:bold; text-align: center;" id="paragrafoMensagemProjetos">Carregando projetos...</p>
+
+        <table id="tabelaProjetos">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome do Projeto</th>
+                    <th>Tipo</th>
+                    <th>Descrição</th>
+                    <th>Localidade</th>
+                    <th>Imagens</th>
+                </tr>
+            </thead>
+            <tbody id="corpoTabelaProjetos">
+
+            </tbody>
+        </table>
+
+        <button class="logout-button" onclick="logout()">Logout</button>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const corpoTabela = document.getElementById('corpoTabelaProjetos');
+        const paragrafoMensagem = document.getElementById('paragrafoMensagemProjetos');
+
+        if (!token) {
+            paragrafoMensagem.textContent = 'Acesso não autorizado. Redirecionando para login...';
+            paragrafoMensagem.style.color = 'red';
+            setTimeout(() => {
+                 window.location.href = 'login_instituicao.html';
+            }, 1500);
+        } else {
+            listarProjetos();
+        }
+
+        async function listarProjetos() {
+            const url = '/api/projetos';
+
+            try {
+                const resposta = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (resposta.status === 401 || resposta.status === 403) {
+                     throw new Error('Sessão expirada ou inválida. Faça login novamente.');
+                }
+                if (!resposta.ok) {
+                    const errorData = await resposta.text();
+                    throw new Error(`Erro ao buscar projetos (HTTP ${resposta.status}): ${errorData}`);
+                }
+
+                const projetos = await resposta.json();
+
+                corpoTabela.innerHTML = '';
+                paragrafoMensagem.textContent = '';
+
+                if (!projetos || projetos.length === 0) {
+                    paragrafoMensagem.textContent = 'Nenhum projeto encontrado no momento.';
+                    paragrafoMensagem.style.textAlign = 'center';
+                    return;
+                }
+
+                projetos.forEach(projeto => {
+                    const linha = corpoTabela.insertRow();
+
+                    linha.insertCell().textContent = projeto.id;
+                    linha.insertCell().textContent = projeto.nomeProjeto || 'N/A';
+                    linha.insertCell().textContent = projeto.tipo || 'N/A';
+                    linha.insertCell().textContent = projeto.descricao || 'N/A';
+                    linha.insertCell().textContent = projeto.localidade || 'N/A';
+                    linha.insertCell().textContent = projeto.qtdeImagens !== undefined ? projeto.qtdeImagens : 'N/A';
+
+                });
+
+                 paragrafoMensagem.textContent = `Total de ${projetos.length} projeto(s) encontrado(s).`;
+                 paragrafoMensagem.style.textAlign = 'center';
+
+
+            } catch (error) {
+                console.error("Erro ao listar projetos:", error);
+                paragrafoMensagem.textContent = `Erro ao carregar projetos: ${error.message}`;
+                paragrafoMensagem.style.color = 'red';
+                 paragrafoMensagem.style.textAlign = 'center';
+
+                 if (error.message.includes('Sessão expirada') || error.message.includes('inválida')) {
+                      logout();
+                 }
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            paragrafoMensagem.textContent = 'Deslogado com sucesso. Redirecionando...';
+            paragrafoMensagem.style.color = 'green';
+            setTimeout(() => {
+                window.location.href = 'login_instituicao.html';
+            }, 1000);
+        }
+
+    </script>
+</body>
+</html>

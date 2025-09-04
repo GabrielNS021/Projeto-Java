@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Buscar Voluntários</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://unpkg.com/sakura.css/css/sakura.css" type="text/css">
+    <style>
+        .loading {
+            cursor: wait;
+        }
+        nav a {
+             margin-right: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <a href="voluntarios.html">Gerenciar Voluntários</a> |
+        <a href="javascript:void(0)" onclick="logout()">Logout</a>
+    </nav>
+
+    <h1>Buscar Voluntários</h1>
+
+    <div>
+        <label for="txtTermoBusca">Termo de Busca:</label>
+        <input type="text" id="txtTermoBusca" placeholder="Digite nome, email, senha, nasc. ou CPF">
+        <button onclick="realizarBusca()" id="btnBuscar">Pesquisar</button>
+    </div>
+
+    <p style="font-weight:bold" id="paragrafoMensagem"></p>
+
+    <h2>Resultados da Busca</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Email</th>
+                <th>Senha</th>
+                <th>Nascimento</th>
+                <th>CPF</th>
+            </tr>
+        </thead>
+        <tbody id="corpoTabelaResultados">
+        </tbody>
+    </table>
+
+
+    <script>
+        var token = localStorage.getItem('token');
+        if (!token) {
+            window.location.replace("login.html");
+        }
+
+        const txtTermoBusca = document.querySelector('#txtTermoBusca');
+        const btnBuscar = document.querySelector('#btnBuscar');
+        const corpoTabelaResultados = document.querySelector('#corpoTabelaResultados');
+        const paragrafoMensagem = document.querySelector('#paragrafoMensagem');
+
+        txtTermoBusca.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                realizarBusca();
+            }
+        });
+
+
+        async function realizarBusca() {
+            const termo = txtTermoBusca.value.trim();
+            paragrafoMensagem.innerHTML = '';
+            corpoTabelaResultados.innerHTML = '';
+
+            if (!termo) {
+                paragrafoMensagem.innerHTML = 'Por favor, digite um termo para buscar.';
+                return;
+            }
+
+            document.body.classList.add('loading');
+            btnBuscar.disabled = true;
+            paragrafoMensagem.innerHTML = 'Buscando...';
+
+            const termoCodificado = encodeURIComponent(termo);
+            const url = `/api/voluntarios/buscar?termo=${termoCodificado}`;
+
+            try {
+                const resposta = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!resposta.ok) {
+                    throw new Error(`Erro HTTP: ${resposta.status} ${resposta.statusText}`);
+                }
+
+                const voluntarios = await resposta.json();
+                preencherTabelaResultados(voluntarios);
+
+                if (voluntarios.length === 0) {
+                     paragrafoMensagem.innerHTML = 'Nenhum voluntário encontrado para o termo: "' + termo + '"';
+                } else {
+                     paragrafoMensagem.innerHTML = `Encontrados ${voluntarios.length} voluntário(s).`;
+                }
+
+            } catch (error) {
+                console.error("Erro ao buscar voluntários:", error);
+                paragrafoMensagem.innerHTML = `Erro ao realizar a busca: ${error.message}. Verifique o console para mais detalhes.`;
+            } finally {
+                 document.body.classList.remove('loading');
+                 btnBuscar.disabled = false;
+            }
+        }
+
+        function preencherTabelaResultados(voluntarios) {
+            let linhasTabela = '';
+            voluntarios.forEach(v => {
+                linhasTabela +=
+                    `<tr>
+                        <td>${v.id}</td>
+                        <td>${v.nome}</td>
+                        <td>${v.email}</td>
+                        <td>${v.senha}</td>
+                        <td>${v.nascimento}</td>
+                        <td>${v.cpf}</td>
+                    </tr>\n`;
+            });
+            corpoTabelaResultados.innerHTML = linhasTabela;
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.replace("login.html");
+        }
+
+    </script>
+</body>
+
+</html>

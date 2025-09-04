@@ -1,0 +1,167 @@
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+    background: linear-gradient(to bottom, #f1f7a8, #f8f862); 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh; 
+    padding: 20px; 
+    box-sizing: border-box;
+}
+
+.card {
+    background-color: white;
+    padding: 35px 40px;
+    border-radius: 16px; 
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1); 
+    text-align: center;
+    width: 100%;
+    max-width: 360px; 
+    box-sizing: border-box;
+}
+
+.card h2 {
+    margin-top: 0;
+    margin-bottom: 30px;
+    font-weight: bold;
+    font-size: 1.6em; 
+    color: #1c1c1e; 
+}
+
+.card form {
+    display: flex;
+    flex-direction: column; 
+}
+
+.card input {
+    background-color: #ebebeb; 
+    border: none;
+    border-radius: 10px; 
+    padding: 14px 18px;
+    margin-bottom: 15px; 
+    font-size: 1rem;
+    box-sizing: border-box;
+    width: 100%;
+    color: #1c1c1e;
+}
+
+.card input::placeholder {
+    color: #8e8e93; 
+    font-size: 0.95rem;
+}
+
+
+.card input:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.3); 
+}
+
+.card button {
+    background-color: #027d02; 
+    color: white;
+    border: none;
+    border-radius: 10px; 
+    padding: 14px 18px;
+    font-size: 1rem;
+    font-weight: 600; 
+    cursor: pointer;
+    margin-top: 10px; 
+    transition: background-color 0.2s ease;
+    width: 100%;
+}
+
+.card button:hover {
+    background-color: #0022cb; 
+}
+
+.card button:active {
+    background-color: #0022cb; 
+}
+
+.login-container {
+    background-color: white;
+    padding: 30px 20px;
+    border-radius: 20px;
+    width: 280px;
+    text-align: center;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+}
+
+.login-container h2 {
+    font-size: 34px;
+    margin-top: 0;
+    margin-bottom: 20px;
+    line-height: 1.2;
+}
+
+.login-container input {
+    width: 90%;
+    padding: 12px;
+    margin: 5px 0;
+    border: none;
+    border-radius: 12px;
+    background-color: #dcdcdc;
+    font-size: 16px;
+}
+
+.login-container button {
+    width: 100%;
+    padding: 12px;
+    background-color: #027d02;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 18px;
+    cursor: pointer;
+    margin-top: 20px;
+}
+
+textarea[name="descricao"] {
+    width: 100%;
+    padding: 10px 18px; 
+    margin-bottom: 15px;
+    border: none; 
+    border-radius: 10px; 
+    font-family: inherit; 
+    font-size: 1rem;
+    box-sizing: border-box;
+    background-color: #ebebeb; 
+    resize: vertical; 
+    color: #1c1c1e; 
+}
+textarea[name="descricao"]::placeholder {
+     color: #8e8e93; 
+}
+
+.password-container {
+    position: relative;
+    width: 100%;
+    margin-bottom: 15px; 
+}
+
+.password-container input[type="password"],
+.password-container input[type="text"] { 
+    display: block;
+    width: 100%;
+    padding: 14px 45px 14px 18px; 
+    background-color: #ebebeb;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    color: #1c1c1e;
+    margin-bottom: 0;
+}
+ .password-container input::placeholder {
+     color: #8e8e93;
+}
+
+.password-container .toggle-password {
+    position: absolute;
+    right: 18px; 
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #888;
+    font-size: 1.1rem;
+}
